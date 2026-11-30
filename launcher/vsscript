@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""VoidStationScript (.vss) – Eine abstrakte simplifizierte Skriptsprache zum programmieren lernen auf der VoidStation."""
+"Version 0.0.1 – 30.11.2026 – © 2026 VoidStation"
+"Developed by: Florian Wiedenbein aka DevSoon"
+
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+VARS = {}
+
+EASTER_EGGS = {
+    "kaffee": "☕ VoidStation brüht virtuellen Espresso... Kernel-Temperatur optimal!",
+    "tv": "📺 Kein Empfang auf Kanal 42. Bitte Aluhut neu ausrichten.",
+    "void": "🌌 Du starrst in den Void. Der Void starrt zurück (mit 60 FPS auf XLibre).",
+}
+
+
+def expand_vars(text: str) -> str:
+    """Ersetzt $VAR und ${VAR} durch gespeicherte Variablen."""
+    def repl(match):
+        name = match.group(1) or match.group(2)
+        return str(VARS.get(name, os.environ.get(name, "")))
+    return re.sub(r"\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)", repl, text)
+
+
+def parse_value(raw: str):
+    """Parst Strings in Anführungszeichen, Zahlen oder Variablen."""
+    raw = raw.strip()
+    if (raw.startswith('"') and raw.endswith('"')) or (
+        raw.startswith("'") and raw.endswith("'")
+    ):
+        return expand_vars(raw[1:-1])
+    expanded = expand_vars(raw)
+    if expanded.isdigit():
+        return int(expanded)
+    return expanded
+
+
+def run_script(filepath: str) -> int:
+    if not os.path.isfile(filepath):
+        print(f"Fehler: Datei '{filepath}' nicht gefunden.", file=sys.stderr)
+        return 1
+
+    with open(filepath, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    for line_no, raw_line in enumerate(lines, start=1):
+        line = raw_line.strip()
+
+        # Leerzeilen, Shebang (#!) und Kommentare (#) überspringen
+        if not line or line.startswith("#"):
+            continue
+
+        try:
+            parts = shlex.split(line, comments=False)
+        except ValueError as err:
+            print(f"[Zeile {line_no}] Syntaxfehler: {err}", file=sys.stderr)
+            return 1
+
+        first_word = parts[0]
+        cmd = first_word.lower()
+        rest = line[len(first_word):].strip()
+
+        # 1. Text ausgeben: sag "Hallo $NAME"
+        if cmd == "sag":
+            print(parse_value(rest))
+
+        # 2. Variable speichern: merk NAME = "VoidStation"
+        elif cmd == "merk":
+            if "=" not in rest:
+                print(f"[Zeile {line_no}] Erwartet: merk NAME = WERT", file=sys.stderr)
+                return 1
+            var_name, var_val = rest.split("=", 1)
+            var_name = var_name.strip()
+            if not re.match(r"^[A-Za-z_]\w*$", var_name):
+                print(f"[Zeile {line_no}] Ungültiger Variablenname: {var_name}", file=sys.stderr)
+                return 1
+            VARS[var_name] = parse_value(var_val)
+
+        # 3. Wartezeit in Sekunden: warte 1.5
+        elif cmd == "warte":
+            try:
+                sec = float(expand_vars(rest))
+                time.sleep(sec)
+            except ValueError:
+                print(f"[Zeile {line_no}] Ungültige Zeitangabe: {rest}", file=sys.stderr)
+                return 1
+
+        # 4. Shell-Befehl ausführen: mach "uname -a"
+        elif cmd == "mach":
+            shell_cmd = str(parse_value(rest))
+            res = subprocess.run(shell_cmd, shell=True)
+            VARS["LAST_EXIT"] = res.returncode
+
+        # 5. Easter-Eggs: gimmick "void"
+        elif cmd == "gimmick":
+            topic = str(parse_value(rest)).lower()
+            print(EASTER_EGGS.get(topic, f"🎲 Unbekanntes Gimmick '{topic}'. Versuch: kaffee, tv, void"))
+
+        else:
+            print(f"[Zeile {line_no}] Unbekannter Befehl: '{cmd}'", file=sys.stderr)
+            return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Nutzung: vsscript <datei.vss>", file=sys.stderr)
+        sys.exit(1)
+    target = sys.argv[1]
+    sys.exit(run_script(target))

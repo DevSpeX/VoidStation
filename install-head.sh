@@ -117,11 +117,12 @@ mkdir -p "$TV" "$TV/sounds" "$TV/accounts"
 chmod 700 "$TV/accounts"
 [ -f "$TV/tiles.json" ] && cp "$TV/tiles.json" /tmp/tiles.json.keep
 sed -n '/^__PAYLOAD_BELOW__$/,$p' "$0" | tail -n +2 | base64 -d | tar -xz -C "$TV"
-chmod +x "$TV/launcher.py" "$TV/launcher-start.py" "$TV/home.sh" "$TV/vsctl" "$TV/vsshot" "$TV/xstart" "$TV/qt/voidstation-home.py" "$TV/qt/voidstation-player.py" "$TV/sysfix.sh"
+chmod +x "$TV/launcher.py" "$TV/launcher-start.py" "$TV/home.sh" "$TV/vsctl" "$TV/vsshot" "$TV/vsscript" "$TV/xstart" "$TV/qt/voidstation-home.py" "$TV/qt/voidstation-player.py" "$TV/sysfix.sh"
+python3 -m compileall -q --invalidation-mode checked-hash "$TV/launcher.py" "$TV/tvindex.py" "$TV/discid.py" "$TV/gameprofiles.py" "$TV/vsx11.py" "$TV/vsreport.py" "$TV/vssound.py" "$TV/vsscript" "$TV/vsaccount" "$TV/qt" || warn "Bytecode nicht vorbereitet"
 # Python-Bytecode mit Pruefsumme statt Dateizeit: build.sh setzt feste Dateizeiten, ein gleich grosser neuer Stand
 # saehe fuer Python sonst unveraendert aus. Scheitert es, uebersetzt Python beim naechsten Start selbst.
 rm -rf "$TV/__pycache__" "$TV/qt/__pycache__" "$TV/vsaccount/__pycache__"
-python3 -m compileall -q --invalidation-mode checked-hash "$TV/launcher.py" "$TV/tvindex.py" "$TV/discid.py" "$TV/gameprofiles.py" "$TV/vsx11.py" "$TV/vsreport.py" "$TV/vssound.py" "$TV/vsaccount" "$TV/qt" || warn "Bytecode nicht vorbereitet"
+python3 -m compileall -q --invalidation-mode checked-hash "$TV/launcher.py" "$TV/tvindex.py" "$TV/discid.py" "$TV/gameprofiles.py" "$TV/vsx11.py" "$TV/vsreport.py" "$TV/vssound.py" "$TV/vsaccount" "$TV/vsscript" "$TV/qt" || warn "Bytecode nicht vorbereitet"
 echo "__VS_VERSION__" > "$TV/VERSION"
 echo '__VS_VERSION_B64__' | base64 -d > "$TV/version.json" 2>/dev/null || true
 
@@ -148,6 +149,17 @@ PYEOF
   echo "Anzeigename: $NAME"
   if [ "$(xbps-uhelper arch 2>/dev/null)" = i686 ]; then echo "32 Bit: Kachel YouTube Light statt YouTube (Firefox)"; fi
 fi
+
+# VoidStationScript (.vss) systemweit verlinken & VS-Code-Extension aktualisieren
+ln -sf "$TV/vsscript" /usr/local/bin/vsscript
+if [ -d "$TV/vscode-ext" ]; then
+  for ext_dir in "$HOMEDIR/.vscode/extensions" "$HOMEDIR/.vscode-oss/extensions"; do
+    mkdir -p "$ext_dir/voidstation-script-0.1.0"
+    cp -rf "$TV/vscode-ext/"* "$ext_dir/voidstation-script-0.1.0/"
+  done
+  chown -R "$VSUSER:$VSUSER" "$HOMEDIR/.vscode" "$HOMEDIR/.vscode-oss" 2>/dev/null || true
+fi
+
 
 # ---------------------------------------------------------------------
 say "4/8  Openbox, Autologin und X-Start"
@@ -191,6 +203,17 @@ fi
 BAUD_RATE=38400
 TERM_NAME=linux
 EOF
+fi
+
+
+# VoidStationScript (.vss) systemweit verlinken & VS-Code-Extension einrichten
+ln -sf "$TV/vsscript" /usr/local/bin/vsscript
+if [ -d "$TV/vscode-ext" ]; then
+  for ext_dir in "$HOMEDIR/.vscode/extensions" "$HOMEDIR/.vscode-oss/extensions"; do
+    mkdir -p "$ext_dir/voidstation-script-0.1.0"
+    cp -rf "$TV/vscode-ext/"* "$ext_dir/voidstation-script-0.1.0/"
+  done
+  chown -R "$VSUSER:$VSUSER" "$HOMEDIR/.vscode" "$HOMEDIR/.vscode-oss" 2>/dev/null || true
 fi
 
 # Terminal: die Void-Vorgabe PS1='[\u@\h \W]\$ ' aus ~/.bashrc nehmen – sie ueberdeckt sonst die
@@ -379,6 +402,7 @@ say "Extra: AppCenter-Helfer (installiert nur freigegebene Pakete)"
 install -o root -g root -m 755 "$TV/voidstation-pkg" /usr/local/sbin/voidstation-pkg
 ln -sfn "$TV/vsctl" /usr/local/bin/vsctl          # "vsctl update" im Terminal = Einstellungen → Updates
 ln -sfn "$TV/vsshot" /usr/local/bin/vsshot        # Bildschirmfoto nach share/Screenshots (wie F12, Start + Select)
+install -m 0755 "$SRC/launcher/vsscript" /usr/local/bin/vsscript 
 install -d -o root -g root -m 755 /usr/local/share/voidstation
 # Kernel-Start: EFISTUB-Helfer und Initramfs-Vorgabe (nutzt der Installer des Live-Sticks)
 install -o root -g root -m 755 "$TV/voidstation-efistub" /usr/local/sbin/voidstation-efistub

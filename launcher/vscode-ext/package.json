@@ -1,0 +1,51 @@
+{
+  "name": "voidstation-script",
+  "displayName": "VoidStationScript (.vss)",
+  "description": "Syntax-Highlighting and Code-Runner for VoidStationScript",
+  "version": "0.0.1",
+  "publisher": "Florian Wiedenbein - VoidStation Team",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:voidstationscript"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "voidstationscript",
+        "aliases": ["VoidStationScript", "vss"],
+        "extensions": [".vss"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "voidstationscript",
+        "scopeName": "source.vss",
+        "path": "./syntaxes/vss.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "voidstationscript.run",
+        "title": "VoidStationScript ausführen",
+        "icon": "$(play)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "voidstationscript.run",
+          "when": "resourceExtname == .vss",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "voidstationscript.run",
+        "key": "ctrl+shift+r",
+        "when": "resourceExtname == .vss"
+      }
+    ]
+  }
+}

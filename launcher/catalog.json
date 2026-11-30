@@ -1527,6 +1527,18 @@
         "icon": "gamepad",
         "sub": "Controller-Belegung"
       }
+    },
+    {
+      "id": "vscodium",
+      "name": "VSCodium",
+      "category": "development",
+      "desc": "Code-Editor mit Unterstützung für VoidStationScript (.vss)",
+      "source": {
+        "type": "appimage",
+        "url": "https://github.com"
+      },
+      "maximize": true,
+      "mouse": true
     }
   ]
 }
