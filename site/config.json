@@ -6,11 +6,11 @@
   "donate": "https://buymeacoffee.com/paulvolz92n",
   "security": "security@voidstation.de",
   "iso": {
-    "version": "2026.11",
-    "date": "2026-11-08",
-    "url": "https://sourceforge.net/projects/voidstation/files/2026.11/voidstation-2026.11-20261108.iso/download",
-    "size_mb": 2521,
-    "sha256": "426a2c48c4557a2aaa896489c9143ee7ff99b3545f1650a53ecf9a7460e1d29f"
+    "version": "2026.12",
+    "date": "2026-12-04",
+    "url": "https://sourceforge.net/projects/voidstation/files/2026.12/voidstation-2026.12-20261204.iso/download",
+    "size_mb": 2498,
+    "sha256": "2c4c41fa1b6216503cbdf72aa46620d21a2ad54bc21e4b5c509d667476e4103d"
   },
   "iso32": {
     "folder": "https://sourceforge.net/projects/voidstation/files/32-Bit/",
