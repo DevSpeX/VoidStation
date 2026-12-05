@@ -157,6 +157,18 @@ Nein, VoidStation läuft nur auf PCs: mit der normalen ISO auf 64-Bit-Rechnern (
 
 Ja: Die Live-ISO installiert neben Windows (im UEFI-Modus). Vorher in Windows den Schnellstart ausschalten und Windows herunterfahren statt in den Ruhezustand zu schicken. Beim Start erscheint dann ein kurzes Auswahlmenü.
 
+### Warum muss Secure Boot aus sein? {#secure-boot}
+
+Secure Boot startet nur Systeme, deren Bootloader von Microsoft signiert ist. Große Distributionen wie Ubuntu oder Fedora lassen ihn dafür in einem aufwendigen Prüfverfahren signieren. VoidStation macht das – wie Void Linux, Arch oder Gentoo – nicht. Deshalb muss Secure Boot im BIOS/UEFI-Setup aus sein, sonst startet weder der Stick noch das installierte System.
+
+**So geht's:** Beim Einschalten ins Setup wechseln (meist <kbd>F2</kbd> oder <kbd>Entf</kbd>, bei HP <kbd>F10</kbd>, bei Lenovo <kbd>F1</kbd>). Die Option steckt fast immer unter *Security*, *Boot* oder *Authentication* und heißt *Secure Boot* → *Disabled*. Bei ASUS heißt der Weg *Boot → Secure Boot → OS Type → Other OS*. Speichern und neu starten.
+
+**Mit Windows daneben:**
+
+- Windows startet ohne Secure Boot ganz normal weiter.
+- Ist Windows verschlüsselt (BitLocker bzw. *Geräteverschlüsselung*, bei vielen neuen Laptops ab Werk an), fragt es nach dem Umschalten einmalig nach dem Wiederherstellungsschlüssel. Den vorher bereitlegen: Er steht im Microsoft-Konto unter [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey).
+- Manche Spiele mit Anti-Cheat (z. B. *Battlefield 6* oder *Valorant*) verlangen Secure Boot. Wer sie spielt, muss es dafür im Setup wieder einschalten – VoidStation startet dann nicht, bis es wieder aus ist.
+
 ### Wo ist VLC hin?
 
 „Videos & Musik“ ersetzt VLC; das Update entfernt VLC samt Kachel. Wer VLC für DVD-Menüs, Umwandeln oder exotische Formate braucht, holt es mit einem Klick zurück: **AppCenter → Medien → VLC**. Wer VLC schon selbst über das AppCenter installiert hatte, behält es.
