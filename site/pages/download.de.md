@@ -14,7 +14,7 @@ VoidStation gibt es als Live-ISO: auf einen USB-Stick schreiben, davon starten, 
 
 - 64-Bit-PC (x86_64) – Mini-PC, älterer Büro-PC oder Laptop
 - mindestens 4 GB RAM und 16 GB auf der SSD
-- Secure Boot aus (im BIOS/UEFI-Setup)
+- Secure Boot aus (im BIOS/UEFI-Setup, [warum?](seite:help#secure-boot))
 - Grafik von Intel oder AMD; NVIDIA mit dem freien Treiber nouveau oder – ab GeForce GTX 16xx und RTX 20xx – mit dem NVIDIA-Treiber
 - USB-Stick ab 4 GB
 - Internet für YouTube, Fernsehen, Radio und Updates – der Installer selbst kommt ohne aus
