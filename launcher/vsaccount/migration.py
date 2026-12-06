@@ -22,10 +22,22 @@ def _read_json(path: Path) -> Any:
         return None
 
 
+def _pick_lang(d: dict) -> str:
+    """Waehlt aus einem Sprach-Dict den Text zur Sitzungssprache (LANG), sonst Englisch, sonst den ersten."""
+    env = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").split(".")[0]
+    for cand in (env.replace("_", "-"), env.split("_")[0], "en"):
+        if cand and isinstance(d.get(cand), str):
+            return d[cand]
+    return next((v for v in d.values() if isinstance(v, str)), "")
+
+
 def _legacy_display_name(base_dir: Path) -> str:
     tiles = _read_json(base_dir / "tiles.json")
     if isinstance(tiles, dict):
-        u = str(tiles.get("user") or "").strip()
+        u = tiles.get("user")
+        if isinstance(u, dict):                 # Live-System: Name je Sprache ({"de": "Gast", "en": "Guest", ...})
+            u = _pick_lang(u)
+        u = str(u or "").strip()
         if u:
             return u[:60]
 
