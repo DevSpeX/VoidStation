@@ -834,7 +834,12 @@ Window {
         }
 
         // ------------------------------------------------------------ Startseite
-        Background { anchors.fill: parent; wallpaper: app.cfg && app.cfg.background ? Ui.url(app.cfg.background) : "" }
+        // Hintergrundbild des Profils (Einstellungen → Design), sonst "background" aus tiles.json, sonst das Theme
+        Background {
+            anchors.fill: parent
+            wallpaper: app.sett && app.sett.wallpaper && app.sett.wallpaper.url ? app.sett.wallpaper.url
+                     : (app.cfg && app.cfg.background ? Ui.url(app.cfg.background) : "")
+        }
 
         Item {
             id: homeView

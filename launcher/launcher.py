@@ -905,7 +905,8 @@ DEFAULTS: dict[str, Any] = {"scale": 1.75, "resolution": None, "cursor_theme": "
             "sysupd_days": 90, "padmouse": True, "covers_auto": True, "covers_embed": False, "audio_auto": True,
             "emu_fullscreen": True, "save_backup": True, "rom_covers": True,
             "rate": None, "match_rate": False, "osk_layout": None, "osk_mode": "auto",
-            "ui_sounds": True, "ui_sounds_volume": vssound.DEFAULT_VOLUME, "ui_sounds_preset": "void"}
+            "ui_sounds": True, "ui_sounds_volume": vssound.DEFAULT_VOLUME, "ui_sounds_preset": "void",
+            "wallpaper": ""}
 SOUND = vssound.SoundEngine(WEB / "sounds")
 
 
@@ -981,6 +982,52 @@ def available_themes():
         if found:
             return found
     return ["default-dark", "default-light", "high-contrast", "nord"]
+
+
+# Hintergrundbild der Startseite, je Profil ("wallpaper" in den Profil-Einstellungen): Name einer Bilddatei aus
+# share/Wallpapers, leer = Hintergrund des Themes. Die Startseite legt einen Schleier in der Hintergrundfarbe des
+# Themes darueber (Background.qml), damit Schrift und Kacheln lesbar bleiben; "Hoher Kontrast" zeigt kein Bild.
+WALLPAPER_DIR = Path.home() / "share" / "Wallpapers"
+WALLPAPER_EXT = (".jpg", ".jpeg", ".png", ".webp")       # qt6-imageformats liest auch WebP
+WALLPAPER_MAX = 60                                        # mehr zeigt die Auswahl nicht (alphabetisch)
+
+
+def wallpaper_file(name):
+    """Bilddatei zu einem Namen aus der Auswahl – nur Dateien direkt in share/Wallpapers, sonst None."""
+    name = str(name or "")
+    if not name or name.startswith(".") or name != Path(name).name or not name.lower().endswith(WALLPAPER_EXT):
+        return None
+    f = WALLPAPER_DIR / name
+    try:
+        return f if f.is_file() else None
+    except OSError:
+        return None
+
+
+def wallpaper_url(f):
+    """Adresse fuer die Startseite (liest die Datei selbst); die Aenderungszeit haengt an, damit ein ausgetauschtes
+    Bild gleichen Namens nicht aus dem Bildspeicher von Qt kommt."""
+    try:
+        return f.as_uri() + f"?v={int(f.stat().st_mtime)}"
+    except (OSError, ValueError):
+        return ""
+
+
+def wallpaper_state(s):
+    """Fuer /api/settings: gewaehltes Bild (leer, wenn keins gewaehlt ist oder die Datei fehlt) und die Auswahl."""
+    share = WALLPAPER_DIR.parent
+    try:
+        if share.is_dir():
+            WALLPAPER_DIR.mkdir(exist_ok=True)           # der Ordner soll in der Freigabe zu sehen sein
+        names = sorted((f.name for f in WALLPAPER_DIR.iterdir() if wallpaper_file(f.name)), key=str.casefold)
+    except OSError:
+        names = []
+    cur = wallpaper_file(s.get("wallpaper"))
+    if cur and cur.name not in names[:WALLPAPER_MAX]:    # das gewaehlte Bild bleibt in der Auswahl
+        names = [cur.name] + names
+    items = [{"name": n, "url": wallpaper_url(WALLPAPER_DIR / n)} for n in names[:WALLPAPER_MAX]]
+    return {"name": cur.name if cur else "", "url": wallpaper_url(cur) if cur else "",
+            "items": items, "dir": WALLPAPER_DIR.name}
 
 
 def _global_settings_raw() -> dict[str, Any]:
@@ -7373,6 +7420,7 @@ def settings_payload():
             "lang": ui_lang(s), "langs": LANGS,
             "scale": s["scale"], "scales": SCALES,
             "theme": s.get("theme", "default-dark"), "themes": available_themes(),
+            "wallpaper": wallpaper_state(s),
             "cursor": {"theme": s.get("cursor_theme"), "size": s.get("cursor_size"),
                        "themes": [{"id": t, "label": CURSOR_NAMES[t]} for t in cursor_themes()],
                        "sizes": CURSOR_SIZES}, "displays": xrandr_info(),
@@ -16588,6 +16636,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(400, {"error": "unbekanntes Theme"})
                 s = profile_prefs_save({"theme": th})
                 apply_appearance(s)                    # Programme folgen hell/dunkel
+                return self._json(200, settings_payload())
+            if parts == ["api", "settings", "wallpaper"]:   # {name: Datei aus share/Wallpapers | ""}
+                name = str(self._body().get("name") or "")
+                if name and not wallpaper_file(name):
+                    return self._json(400, {"error": "unbekanntes Bild"})
+                profile_prefs_save({"wallpaper": name})
+                log("Hintergrundbild:", name or "wie das Theme")
                 return self._json(200, settings_payload())
             if parts == ["api", "settings", "osk"]:      # Bildschirmtastatur: {layout: "auto" | Kennung, mode}
                 b = self._body()

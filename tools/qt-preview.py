@@ -11,6 +11,7 @@ Aufruf:    python3 tools/qt-preview.py                         -> Fenster 1280×
            python3 tools/qt-preview.py --player yt [--yt-demo]     -> YouTube Light mit yt-dlp-Attrappe (tools/yt-dlp-mock.py),
                                                                       RSS-Feeds, Vorschaubildern und Testvideo von hier
            VS_ROM_COVERS=DIR …                                 -> Spieleliste mit Bildern: DIR/<Dateiname ohne Endung>.png
+           VS_WALLPAPERS=DIR [VS_WALLPAPER=datei.jpg] …        -> Einstellungen → Design: Hintergrundbilder aus DIR, eins gewaehlt
 """
 import argparse
 import json
@@ -55,6 +56,20 @@ STATIONS = [{"name": f"Testsender {i}", "url": f"https://example.invalid/s{i}", 
 ROMS = [{"title": n, "name": n, "filename": n.lower().replace(" ", "-") + ".gba", "size": "8 MB"} for n in
         ("Advance Wars", "Golden Sun", "Metroid Fusion", "Pokémon Smaragd", "Mario Kart", "Zelda Minish Cap", "F-Zero")]
 ROM_COVERS = Path(os.environ["VS_ROM_COVERS"]) if os.environ.get("VS_ROM_COVERS") else None
+# Hintergrundbilder wie launcher.py wallpaper_state: Dateien aus VS_WALLPAPERS, VS_WALLPAPER = gewaehltes Bild
+WALLPAPERS = Path(os.environ["VS_WALLPAPERS"]).resolve() if os.environ.get("VS_WALLPAPERS") else None
+
+
+def wallpaper_set(name):
+    files = sorted((f for f in WALLPAPERS.iterdir() if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and f.name[0] != "."),
+                   key=lambda f: f.name.casefold()) if WALLPAPERS and WALLPAPERS.is_dir() else []
+    url = lambda f: f.as_uri() + f"?v={int(f.stat().st_mtime)}"
+    cur = next((f for f in files if f.name == name), None)
+    S.SETTINGS["wallpaper"] = {"name": cur.name if cur else "", "url": url(cur) if cur else "",
+                               "items": [{"name": f.name, "url": url(f)} for f in files[:60]], "dir": "Wallpapers"}
+
+
+wallpaper_set(os.environ.get("VS_WALLPAPER", ""))
 # Tastenbelegung: Beispiel-Controller (PS4) und mGBA-Belegung wie im Launcher (EMU_LAYOUTS, keymap_payload)
 # Layouts wie im Launcher (EMU_LAYOUTS, dort gepflegt – hier nur ausgelesen, damit die Vorschau nicht abweicht)
 _src = (REPO / "launcher" / "launcher.py").read_text(encoding="utf-8")
@@ -1485,6 +1500,8 @@ class H(S.H):
             if p.endswith("/theme"):
                 S.SETTINGS["theme"] = body.get("theme")
                 aprefs["theme"] = S.SETTINGS["theme"]
+            if p.endswith("/wallpaper"):
+                wallpaper_set(str(body.get("name") or ""))
             if p.endswith("/scale"):
                 S.SETTINGS["scale"] = body.get("scale")
                 aprefs["scale"] = S.SETTINGS["scale"]

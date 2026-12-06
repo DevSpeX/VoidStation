@@ -305,6 +305,14 @@ Layer {
             app.toast(Ui.t("settings.themeToast", { name: Ui.t("theme." + th, null, th) }))
         }, fail)
     }
+    // Hintergrundbild der Startseite: name = Datei aus share/Wallpapers, "" = Hintergrund des Themes
+    // Vorschaubilder: so viele je Reihe, dass jedes mindestens 96 × f breit ist (2 bis 4)
+    readonly property int wallCols: Math.max(2, Math.min(4, Math.floor((Ui.screenW * 0.4 + 8 * Ui.f) / (104 * Ui.f))))
+    readonly property real wallW: Math.floor((Ui.screenW * 0.4 - (wallCols - 1) * 8 * Ui.f) / wallCols)
+    function wallLabel(name) { return String(name).replace(/\.[A-Za-z]{3,4}$/, "") }
+    function setWallpaper(name) {
+        Api.post("/api/settings/wallpaper", { name: name }, function (j) { update(function () { sett = j; app.sett = j }) }, fail)
+    }
     function setCursor(c) {
         Api.post("/api/settings/cursor", c, function (j) { update(function () { sett = j }); app.toast(Ui.t("settings.cursorToast")) }, fail)
     }
@@ -1087,6 +1095,19 @@ Layer {
                 Repeater {
                     model: s.sett ? (s.sett.themes || []) : []
                     Pill { property string key: "th" + modelData; text: Ui.t("theme." + modelData, null, modelData); on: modelData === vs.themeName; sound: "toggle"; maxWidth: Ui.screenW * 0.4; onTriggered: s.setTheme(modelData) }
+                }
+            }
+            SetRow {
+                visible: Ui.wallOk && !!s.sett && !!s.sett.wallpaper
+                label: Ui.t("settings.wallpaper")
+                Info {                               // noch keine Bilder: wohin damit (steht ueber der Auswahl, damit es im Bild bleibt)
+                    visible: !!s.sett && !!s.sett.wallpaper && s.sett.wallpaper.items.length === 0
+                    html: Ui.esc(Ui.t("settings.wallHint", { dir: "\u0001" })).replace("\u0001", "<b>share/\u2060" + Ui.esc(s.sett && s.sett.wallpaper ? s.sett.wallpaper.dir : "") + "</b>")
+                }
+                WallThumb { property string key: "wp"; width: s.wallW; text: Ui.t("settings.wallTheme"); on: !!s.sett && !!s.sett.wallpaper && !s.sett.wallpaper.name; onTriggered: s.setWallpaper("") }
+                Repeater {
+                    model: s.sett && s.sett.wallpaper ? s.sett.wallpaper.items : []
+                    WallThumb { property string key: "wp/" + modelData.name; width: s.wallW; source: modelData.url; text: s.wallLabel(modelData.name); on: modelData.name === s.sett.wallpaper.name; onTriggered: s.setWallpaper(modelData.name) }
                 }
             }
         }

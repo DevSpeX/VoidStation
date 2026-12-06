@@ -22,6 +22,11 @@ QtObject {
     readonly property string font: Qt.application.font.family
     readonly property var loc: Qt.locale(s["fmt.locale"] || (lang === "en" ? "en_US" : "de_DE"))   // Zahlen, Datum
     readonly property int ease: Easing.OutQuint
+    // Hintergrundbild der Startseite: Schleier in der Hintergrundfarbe des Themes (oben duenner, unten dichter).
+    // Ein Theme kann ihn mit --wallpaper-veil-1/-2 selbst festlegen; sind beide deckend (Hoher Kontrast), gibt es kein Bild.
+    readonly property color wallVeil1: c.wallpaperVeil1 !== undefined ? c.wallpaperVeil1 : alpha(c.bgMain, c.light ? 0.74 : 0.66)
+    readonly property color wallVeil2: c.wallpaperVeil2 !== undefined ? c.wallpaperVeil2 : alpha(c.bgMain, c.light ? 0.90 : 0.86)
+    readonly property bool wallOk: !(wallVeil1.a >= 1 && wallVeil2.a >= 1)
 
     // Text der Oberflaeche; {name} wird durch vars.name ersetzt
     function t(key, vars, fallback) {

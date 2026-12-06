@@ -22,6 +22,7 @@ PROFILE_FILES: tuple[str, ...] = (
 PROFILE_PREF_KEYS: tuple[str, ...] = (
     "lang",
     "theme",
+    "wallpaper",
     "scale",
     "cursor_theme",
     "cursor_size",

@@ -67,6 +67,7 @@ SETTINGS: dict[str, Any] = {
     "lang": LANG, "langs": LANGS,
     "scale": float(os.environ.get("SCALE", "1.25")), "scales": [1, 1.25, 1.5, 1.75, 2, 2.25],
     "theme": "default-dark", "themes": ["default-dark", "default-light", "high-contrast", "nord"],
+    "wallpaper": {"name": "", "url": "", "items": [], "dir": "Wallpapers"},      # qt-preview.py: VS_WALLPAPERS=DIR
     "cursor": {"theme": "Bibata-Modern-Ice", "size": 48,
                "themes": [{"id": "Bibata-Modern-Ice", "label": "Hell"}, {"id": "Bibata-Modern-Classic", "label": "Dunkel"}],
                "sizes": [32, 48, 64, 80, 96]},

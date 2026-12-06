@@ -679,6 +679,26 @@ class VsAccountStage2BackendTests(unittest.TestCase):
         self.assertEqual(self._req("POST", "/api/settings/sounds", {"on": False, "preset": "retro", "volume": 45})[0], 200)
         self.assertEqual(self._req("POST", "/api/settings/osk", {"layout": "us", "mode": "always"})[0], 200)
 
+        # Hintergrundbild: nur Bilddateien direkt in share/Wallpapers, gespeichert je Profil
+        self.addCleanup(setattr, launcher, "WALLPAPER_DIR", launcher.WALLPAPER_DIR)
+        launcher.WALLPAPER_DIR = self.share / "Wallpapers"
+        _, d_wp0 = self._req("GET", "/api/settings")
+        self.assertTrue(launcher.WALLPAPER_DIR.is_dir())           # der Ordner entsteht von selbst in der Freigabe
+        self.assertEqual(d_wp0["wallpaper"], {"name": "", "url": "", "items": [], "dir": "Wallpapers"})
+        (launcher.WALLPAPER_DIR / "Berge hell.jpg").write_bytes(b"jpg")
+        (launcher.WALLPAPER_DIR / "alpen.PNG").write_bytes(b"png")
+        (launcher.WALLPAPER_DIR / ".versteckt.jpg").write_bytes(b"jpg")
+        (launcher.WALLPAPER_DIR / "notiz.txt").write_text("x", encoding="utf-8")
+        (launcher.WALLPAPER_DIR / "ordner.jpg").mkdir()
+        for bad in ("../settings.json", "notiz.txt", ".versteckt.jpg", "ordner.jpg", "fehlt.jpg", str(self.settings_path)):
+            self.assertEqual(self._req("POST", "/api/settings/wallpaper", {"name": bad})[0], 400, bad)
+        c_wp, d_wp = self._req("POST", "/api/settings/wallpaper", {"name": "Berge hell.jpg"})
+        self.assertEqual(c_wp, 200)
+        self.assertEqual(d_wp["wallpaper"]["name"], "Berge hell.jpg")
+        self.assertEqual([i["name"] for i in d_wp["wallpaper"]["items"]], ["alpen.PNG", "Berge hell.jpg"])
+        self.assertTrue(d_wp["wallpaper"]["url"].startswith("file://"))
+        self.assertIn("Berge%20hell.jpg?v=", d_wp["wallpaper"]["url"])
+
         # Globale Altdateien & settings.json bleiben unberuehrt
         self.assertEqual(json.loads((self.base / "radio.json").read_text(encoding="utf-8")), legacy_radio)
         self.assertEqual(json.loads((self.base / "tvfavs.json").read_text(encoding="utf-8")), legacy_tvfavs)
@@ -694,6 +714,7 @@ class VsAccountStage2BackendTests(unittest.TestCase):
         self.assertFalse(raw_sett["padmouse"])
         self.assertEqual(raw_sett["theme"], "default-dark")
         self.assertEqual(raw_sett["lang"], "de")
+        self.assertNotIn("wallpaper", raw_sett)
 
         # Wechsel zu Bob: komplett getrennte Profildaten und Praeferenzen
         self.assertEqual(self._req("POST", "/api/session/switch", {"account_id": bob_id})[0], 200)
@@ -711,6 +732,8 @@ class VsAccountStage2BackendTests(unittest.TestCase):
         self.assertEqual(bob_sett["theme"], "default-dark")
         self.assertEqual(bob_sett["scale"], 1.75)
         self.assertFalse(bob_sett["padmouse"])
+        self.assertEqual(bob_sett["wallpaper"]["name"], "")
+        self.assertEqual(len(bob_sett["wallpaper"]["items"]), 2)
 
         # Zurueck zu Admin: dessen Dateien & Praeferenzen sind intakt
         self.assertEqual(self._req("POST", "/api/session/switch", {"account_id": admin_id})[0], 200)
@@ -722,6 +745,13 @@ class VsAccountStage2BackendTests(unittest.TestCase):
         self.assertEqual(admin_sett["lang"], "en")
         self.assertEqual(admin_sett["theme"], "nord")
         self.assertEqual(admin_sett["sounds"]["preset"], "retro")
+        self.assertEqual(admin_sett["wallpaper"]["name"], "Berge hell.jpg")
+        # Datei geloescht: die Wahl bleibt gespeichert, die Startseite zeigt wieder den Hintergrund des Themes
+        (launcher.WALLPAPER_DIR / "Berge hell.jpg").unlink()
+        _, gone_sett = self._req("GET", "/api/settings")
+        self.assertEqual(gone_sett["wallpaper"]["name"], "")
+        self.assertEqual(gone_sett["wallpaper"]["url"], "")
+        self.assertEqual(self._req("POST", "/api/settings/wallpaper", {"name": ""})[0], 200)
 
     def test_guest_mode_ephemeral_and_cleanup(self) -> None:
         admin_id = self.svc.list_accounts()[0].id
