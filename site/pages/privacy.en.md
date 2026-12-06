@@ -18,7 +18,7 @@ VoidStation devices regularly check for updates and download installation and up
 
 ## No cookies, no tracking {#tracking}
 
-This site sets no cookies, stores nothing in your browser and embeds no content from other providers – even the font is loaded from here, not from Google. The site's small script (clock, filter, copy button) runs only in your browser and sends nothing.
+This site sets no cookies, stores nothing in your browser and embeds no content from other providers – even the font is loaded from here, not from Google. The site's small script (clock, filter, copy button, language) runs only in your browser and sends nothing. For the language, it looks at the languages and the time zone set in your browser: if German is not among them and the time zone lies outside the German-speaking countries, it shows you the English version right away when you open a German page. Nothing is stored in the process.
 
 ## Links and downloads {#links}
 

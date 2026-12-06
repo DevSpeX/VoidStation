@@ -42,6 +42,19 @@ SLUGS = {
     "privacy":    {"de": "datenschutz", "en": "privacy"},
 }
 NAV = ("download", "news", "features", "help", "contribute")
+
+# Sprach-Weiterleitung im <head> der deutschen Seiten (siehe Site.page). @EN@ = Adresse der englischen Fassung.
+# Bleibt deutsch: Browser bietet Deutsch an · Suchmaschine · Aufruf von einer eigenen Seite (Umschalter) ·
+# Zeitzone im deutschsprachigen Raum (viele haben dort ein englisch eingestelltes System).
+LANG_REDIRECT = (
+    '<script>(function(){try{var n=navigator,l=n.languages&&n.languages.length?n.languages:[n.language||""],i,z="",'
+    'r=document.referrer;for(i=0;i<l.length;i++)if(/^de\\b/i.test(l[i]))return;'
+    'if(/bot|crawl|spider|slurp/i.test(n.userAgent))return;'
+    'if(r&&r.split("/")[2]===location.host)return;'
+    'try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}'
+    'if(/^Europe\\/(Berlin|Busingen|Vienna|Zurich|Vaduz)$/.test(z))return;'
+    'location.replace(@EN@)}catch(e){}})();</script>'
+)
 MONTHS = {
     "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
     "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -321,7 +334,7 @@ class Site:
         return f"/assets/{name}?v={self.asset_ver.get(name, '1')}"
 
     # ---------------------------------------------------------- Rahmen
-    def page(self, lang, key, title, body, *, desc=None, alt=None, cls="", h1=None, lead=None, crumbs=None, full_title=None):
+    def page(self, lang, key, title, body, *, desc=None, alt=None, cls="", h1=None, lead=None, crumbs=None, full_title=None, detect=True):
         alt = alt or {l: self.url(key, l) for l in LANGS}
         other = "en" if lang == "de" else "de"
         desc = desc or self.t(lang, "meta.desc")
@@ -342,6 +355,15 @@ class Site:
             lead_html = f'<p class="lead">{lead}</p>' if lead else ""
             head_h1 = f'<div class="pagehead">{crumb}<h1>{h1 or esc(title)}</h1>{lead_html}</div>'
         hreflang = "".join(f'<link rel="alternate" hreflang="{l}" href="{self.base}{alt[l]}">' for l in LANGS)
+        # x-default: wer weder Deutsch noch Englisch sucht, bekommt in Suchmaschinen die englische Fassung
+        hreflang += f'<link rel="alternate" hreflang="x-default" href="{self.base}{alt["en"]}">'
+        # Deutsche Seiten leiten Besucher von aussen einmalig auf die englische Fassung, wenn der Browser
+        # kein Deutsch anbietet und die Zeitzone nicht im deutschsprachigen Raum liegt. Nichts wird
+        # gespeichert oder gesendet; innerhalb der Seite (Umschalter DE/EN) greift es nie, Suchmaschinen
+        # bleiben auf der aufgerufenen Fassung.
+        redirect = ""
+        if detect and lang == "de":
+            redirect = LANG_REDIRECT.replace("@EN@", json.dumps(alt["en"])) + "\n"
         foot_links = " · ".join([
             f'<a href="{self.url("impressum", lang)}">{esc(self.t(lang, "foot.impressum"))}</a>',
             f'<a href="{self.url("privacy", lang)}">{esc(self.t(lang, "foot.privacy"))}</a>',
@@ -360,7 +382,7 @@ class Site:
 <meta name="description" content="{esc(desc)}">
 {robots}<link rel="canonical" href="{canonical}">
 {hreflang}
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+{redirect}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="VoidStation News" href="{self.url('news', lang)}feed.xml">
 <meta name="theme-color" content="#0e1012">
@@ -700,7 +722,7 @@ class Site:
         body = (f'<div class="page prose center"><p class="big404">404</p>'
                 f'<p>{esc(self.t("de", "404.text"))} <a href="/">{esc(self.t("de", "404.home"))}</a></p>'
                 f'<p lang="en">{esc(self.t("en", "404.text"))} <a href="/en/">{esc(self.t("en", "404.home"))}</a></p></div>')
-        self.write("404.html", self.page("de", "home", self.t("de", "404.title"), body, h1=False), sitemap=False)
+        self.write("404.html", self.page("de", "home", self.t("de", "404.title"), body, h1=False, detect=False), sitemap=False)
 
     def build_construction(self):
         for lang in LANGS:

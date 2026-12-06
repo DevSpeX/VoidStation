@@ -18,7 +18,7 @@ VoidStation-Geräte fragen regelmäßig nach Updates und laden Installations- un
 
 ## Keine Cookies, kein Tracking {#tracking}
 
-Diese Seite setzt keine Cookies, speichert nichts in deinem Browser und bindet keine Inhalte anderer Anbieter ein – auch die Schrift wird von hier geladen, nicht von Google. Das kleine Skript der Seite (Uhr, Filter, Kopieren) läuft nur in deinem Browser und sendet nichts.
+Diese Seite setzt keine Cookies, speichert nichts in deinem Browser und bindet keine Inhalte anderer Anbieter ein – auch die Schrift wird von hier geladen, nicht von Google. Das kleine Skript der Seite (Uhr, Filter, Kopieren, Sprache) läuft nur in deinem Browser und sendet nichts. Für die Sprache schaut es nach, welche Sprachen und welche Zeitzone dein Browser eingestellt hat: Ist Deutsch nicht dabei und liegt die Zeitzone außerhalb des deutschsprachigen Raums, zeigt es dir beim Aufruf einer deutschen Seite gleich die englische Fassung. Gespeichert wird dabei nichts.
 
 ## Links und Downloads {#links}
 
