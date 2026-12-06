@@ -16343,7 +16343,9 @@ class Handler(BaseHTTPRequestHandler):
                     g2["tiles"] = kept
                     filtered_groups.append(g2)
             c["groups"] = filtered_groups
-            if sess.display_name:
+            # Live-System: tiles.json traegt den Gastnamen als Dict je Sprache (Ui.l uebersetzt ihn) –
+            # nicht mit dem Kontonamen ueberschreiben, sonst stuende dort ggf. die Rohform des Dicts
+            if sess.display_name and not isinstance(c.get("user"), dict):
                 c["user"] = sess.display_name
             c["parental_locked"] = bool(p_status["locked"])
             return self._json(200, c)

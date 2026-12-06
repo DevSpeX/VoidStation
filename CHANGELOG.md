@@ -9,6 +9,7 @@ ganz oben; die Nummer vergibt `vspub --release` bzw. `vspub --hotfix` beim Freig
 Ältere Versionen (bis 0.15.0) tragen noch Nummern nach dem alten Schema.
 
 ## Testing – 2026-12-06
+- **Live-System: Gastname wieder lesbar**: Oben rechts auf der Startseite stand im Live-System statt „Gast“ die Rohform der Übersetzungsliste (`{'de': 'Gast', 'en': 'Guest', …}`). Ursache war die Übernahme ins neue Konto-System, die den mehrsprachigen Namen als Text speicherte – jetzt wird er in der gewählten Sprache angezeigt
 - **Eigenes Hintergrundbild für die Startseite**: Einstellungen → Design → Hintergrund zeigt die Bilder (JPG, PNG, WebP) aus dem neuen Ordner `share/Wallpapers` der Freigabe als Vorschau; „Standard“ ist wieder der Hintergrund des Farbschemas. Über dem Bild liegt ein Schleier in der Hintergrundfarbe des Farbschemas – dunkle Farbschemata dunkeln es ab, das helle hellt es auf –, damit Schrift und Kacheln vom Sofa aus lesbar bleiben. Die Wahl gilt je Profil; „Hoher Kontrast“ zeigt bewusst kein Bild
 
 ## 2026.12 – 2026-12-04
